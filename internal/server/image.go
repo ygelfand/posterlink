@@ -26,6 +26,8 @@ const (
 	maxImageBytes = 32 << 20
 	// artic.edu 403s any user agent containing a URL.
 	imageUserAgent = "posterlink"
+	// Wikimedia 429s any user agent without contact details.
+	wikimediaUserAgent = "posterlink/1.0 (https://github.com/ygelfand/posterlink)"
 )
 
 var (
@@ -85,7 +87,7 @@ func (s *Server) fetch(ctx context.Context, pick pool.Pick) (fetched, error) {
 		return fetched{}, fmt.Errorf("%w: %w", errRejected, err)
 	}
 	req.Header.Set("Accept", "image/*,*/*;q=0.8")
-	req.Header.Set("User-Agent", imageUserAgent)
+	req.Header.Set("User-Agent", userAgentFor(req.URL.Hostname()))
 
 	resp, err := s.images.Do(req)
 	if err != nil {
@@ -146,6 +148,13 @@ func validate(body []byte) (string, error) {
 		}
 	}
 	return mime, nil
+}
+
+func userAgentFor(host string) string {
+	if host == "wikimedia.org" || strings.HasSuffix(host, ".wikimedia.org") {
+		return wikimediaUserAgent
+	}
+	return imageUserAgent
 }
 
 func imageMeta(pick pool.Pick) exifwrite.Meta {

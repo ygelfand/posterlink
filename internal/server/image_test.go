@@ -402,3 +402,18 @@ func TestImageMetaPutsCaptionInModel(t *testing.T) {
 		t.Errorf("Model = %q, Description = %q, want both %q", m.Model, m.Description, want)
 	}
 }
+
+func TestUserAgentFor(t *testing.T) {
+	for host, want := range map[string]string{
+		"upload.wikimedia.org":      wikimediaUserAgent,
+		"commons.wikimedia.org":     wikimediaUserAgent,
+		"www.artic.edu":             imageUserAgent,
+		"image.tmdb.org":            imageUserAgent,
+		"notwikimedia.org":          imageUserAgent,
+		"wikimedia.org.example.com": imageUserAgent,
+	} {
+		if got := userAgentFor(host); got != want {
+			t.Errorf("userAgentFor(%q) = %q, want %q", host, got, want)
+		}
+	}
+}
