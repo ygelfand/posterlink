@@ -61,7 +61,9 @@ func newOrigin(t *testing.T, bodies map[string][]byte) *originServer {
 			http.Error(w, "boom", http.StatusInternalServerError)
 			return
 		case "/throttled-a.jpg", "/throttled-b.jpg", "/throttled-c.jpg":
-			http.Error(w, "slow down", http.StatusTooManyRequests)
+			w.Header().Set("Retry-After", "7")
+			http.Error(w, "<html><title>Wikimedia Error</title><body>slow down</body></html>",
+				http.StatusTooManyRequests)
 			return
 		case "/html.jpg":
 			w.Header().Set("Content-Type", "image/jpeg")
@@ -390,5 +392,13 @@ func TestValidate(t *testing.T) {
 				t.Errorf("mime = %q, want %q", mime, tc.mime)
 			}
 		})
+	}
+}
+
+func TestImageMetaPutsCaptionInModel(t *testing.T) {
+	pick := pool.Pick{Image: provider.Image{Title: "The Lady Vanishes", Date: "1938-10-07"}}
+	m := imageMeta(pick)
+	if want := "The Lady Vanishes (1938)"; m.Model != want || m.Description != want {
+		t.Errorf("Model = %q, Description = %q, want both %q", m.Model, m.Description, want)
 	}
 }

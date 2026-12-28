@@ -42,7 +42,10 @@ func New(providers []provider.Provider, interval time.Duration, log *slog.Logger
 		pool:      pool.New(),
 		interval:  interval,
 		log:       log,
-		images:    &http.Client{Timeout: fetchTimeout},
+		images: &http.Client{
+			Timeout:   fetchTimeout,
+			Transport: loggingTransport{base: http.DefaultTransport, log: log},
+		},
 		bad:       newBadURLs(),
 		lastGood:  make(map[string][]provider.Image),
 		enriching: make(map[string]bool),

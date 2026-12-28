@@ -94,7 +94,7 @@ func (s *Server) fetch(ctx context.Context, pick pool.Pick) (fetched, error) {
 	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode != http.StatusOK {
-		return fetched{}, statusError(resp.StatusCode, resp.Status)
+		return fetched{}, statusError(resp.StatusCode, resp.Status, responseDetail(resp))
 	}
 
 	body, err := io.ReadAll(io.LimitReader(resp.Body, maxImageBytes+1))
@@ -116,14 +116,14 @@ func (s *Server) fetch(ctx context.Context, pick pool.Pick) (fetched, error) {
 	return fetched{body: body, mime: mime}, nil
 }
 
-func statusError(code int, status string) error {
+func statusError(code int, status, detail string) error {
 	switch {
 	case code == http.StatusTooManyRequests:
-		return fmt.Errorf("%w: unexpected status %s", errThrottled, status)
+		return fmt.Errorf("%w: unexpected status %s%s", errThrottled, status, detail)
 	case code >= 400 && code < 500:
-		return fmt.Errorf("%w: unexpected status %s", errRejected, status)
+		return fmt.Errorf("%w: unexpected status %s%s", errRejected, status, detail)
 	default:
-		return fmt.Errorf("unexpected status %s", status)
+		return fmt.Errorf("unexpected status %s%s", status, detail)
 	}
 }
 
@@ -151,8 +151,10 @@ func validate(body []byte) (string, error) {
 func imageMeta(pick pool.Pick) exifwrite.Meta {
 	m := exifwrite.Meta{
 		Description: pick.Caption(),
-		Title:       pick.Title,
-		Source:      pick.URL,
+		// Photo frames that only overlay date and camera show this one.
+		Model:  pick.Caption(),
+		Title:  pick.Title,
+		Source: pick.URL,
 	}
 	if t, ok := pick.Parsed(); ok {
 		m.Taken = t

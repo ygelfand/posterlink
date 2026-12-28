@@ -207,6 +207,9 @@ EXIF string values are 8-bit, so they are written as Latin-1 — `Eugène` is on
 byte per character, and anything Latin-1 cannot represent is dropped. The XMP
 packet is UTF-8 and keeps the full text either way.
 
+Images fetched through `/poster.jpg` also carry the caption in `Model`, for photo
+frames that overlay only the date and camera (Kiosk Satellite, for one).
+
 Filenames come from the title too, so the cache reads as a library:
 
 ```
